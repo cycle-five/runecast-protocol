@@ -48,7 +48,7 @@ name: 'Claude PR Review (Bedrock)'
 # Auth is AWS OIDC — GitHub mints a short-lived token and assumes an IAM role;
 # no long-lived AWS keys. Gated on the repo Variable ENABLE_CLAUDE_REVIEW.
 # Requires: IAM role trust scoped to repo:cycle-five/runecast-protocol:*, the
-# cycle-five-review-bot App installed, and Secrets AWS_ROLE_TO_ASSUME / APP_ID /
+# cycle-five-review-bot App installed, and Secrets AWS_ROLE_TO_ASSUME /
 # APP_PRIVATE_KEY.
 
 on:
@@ -75,12 +75,13 @@ jobs:
     timeout-minutes: 15
     steps:
       # Post reviews as our own GitHub App (cycle-five-review-bot) instead of the
-      # default claude[bot] identity. Requires repo Secrets APP_ID + APP_PRIVATE_KEY.
+      # default claude[bot] identity. Requires repo Secret APP_PRIVATE_KEY.
       - name: 'Mint GitHub App token'
         id: 'app_token'
-        uses: 'actions/create-github-app-token@v2'
+        uses: 'actions/create-github-app-token@v3'
         with:
-          app-id: '${{ secrets.APP_ID }}'
+          # The App's Client ID. It is public, so it is written here and not kept as a secret.
+          client-id: 'Iv23liX5PpaZhMnJEhDL'
           private-key: '${{ secrets.APP_PRIVATE_KEY }}'
 
       # Runs BEFORE any checkout, deliberately. The issue_comment payload carries
@@ -120,13 +121,13 @@ jobs:
             -f content='eyes' --silent || true
 
       - name: 'Checkout PR head'
-        uses: 'actions/checkout@v4'
+        uses: 'actions/checkout@v7'
         with:
           ref: '${{ steps.pr.outputs.sha }}'
           fetch-depth: 0
 
       - name: 'Configure AWS credentials (OIDC)'
-        uses: 'aws-actions/configure-aws-credentials@v4'
+        uses: 'aws-actions/configure-aws-credentials@v6'
         with:
           role-to-assume: '${{ secrets.AWS_ROLE_TO_ASSUME }}'
           aws-region: 'us-west-2' # adjust to a region where you've enabled Claude on Bedrock
