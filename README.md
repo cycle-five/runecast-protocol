@@ -82,7 +82,6 @@ pub enum ServerMessage {
 ```rust
 pub enum ErrorCode {
     LobbyNotFound,
-    LobbyFull,
     NotYourTurn,
     InvalidPath,
     WordNotInDictionary,

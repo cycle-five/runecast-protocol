@@ -46,15 +46,6 @@ pub struct ConnectParams {
     pub kind: Option<ConnectKind>,
 }
 
-/// A per-mode player cap.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ModeCap {
-    /// The mode the cap applies to.
-    pub game_type: GameType,
-    /// Maximum players in a game of that mode.
-    pub max_players: u8,
-}
-
 /// Grid position (row, column).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Position {
@@ -683,7 +674,6 @@ pub struct AdminGameInfo {
 pub enum ErrorCode {
     // Lobby errors
     LobbyNotFound,
-    LobbyFull,
     NotInLobby,
     AlreadyInLobby,
 
@@ -727,7 +717,6 @@ impl ErrorCode {
     pub fn message(&self) -> &'static str {
         match self {
             Self::LobbyNotFound => "Lobby not found",
-            Self::LobbyFull => "Lobby is full",
             Self::NotInLobby => "You must be in a lobby",
             Self::AlreadyInLobby => "Already in a lobby",
             Self::GameNotFound => "Game not found",

@@ -19,8 +19,8 @@ use super::types::{
     default_dictionary, AdminGameInfo, AdventureEventKind, CustomMeta, DebugBackendGameState,
     DebugHandlerGameState, DebugLobbyState, DebugPlayerInfo, DebugWebsocketContext, ErrorCode,
     GameConfig, GamePlayerInfo, GameSnapshot, Grid, LobbyChange, LobbyGameInfo, LobbyPlayerInfo,
-    LobbyType, ModeCap, NewsItemPayload, Position, RematchCountdownState, RuneBoxStanding,
-    ScoreInfo, SpectatorInfo, TimerVoteState, TurnPassReason,
+    LobbyType, NewsItemPayload, Position, RematchCountdownState, RuneBoxStanding, ScoreInfo,
+    SpectatorInfo, TimerVoteState, TurnPassReason,
 };
 
 /// Messages sent from server to client.
@@ -700,7 +700,7 @@ pub struct LobbySnapshot {
     pub lobby_code: Option<String>,
     pub players: Vec<LobbyPlayerInfo>,
     pub games: Vec<LobbyGameInfo>,
-    /// Maximum players allowed
+    /// Seats in one game, the same for every mode. A lobby itself has no cap.
     #[serde(default = "default_max_players")]
     pub max_players: u8,
     /// Current sandbox config for the lobby, if a host has set one.
@@ -723,14 +723,10 @@ pub struct LobbySnapshot {
     /// before v0.23.0, so it reads as `main`; always serialized.
     #[serde(default = "default_dictionary")]
     pub dictionary: String,
-    /// Per-mode player caps that differ from `max_players`. Absent from
-    /// backends before v0.49.0 (and when empty).
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub mode_caps: Vec<ModeCap>,
 }
 
 fn default_max_players() -> u8 {
-    6
+    5
 }
 
 fn default_true() -> bool {
@@ -1415,26 +1411,6 @@ mod tests {
     }
 
     #[test]
-    fn lobby_snapshot_mode_caps_are_additive() {
-        let old = r#"{"lobby_id":"l","lobby_type":"custom","players":[],"games":[]}"#;
-        let snap: LobbySnapshot = serde_json::from_str(old).unwrap();
-        assert!(snap.mode_caps.is_empty());
-        assert!(!serde_json::to_string(&snap).unwrap().contains("mode_caps"));
-        let capped = LobbySnapshot {
-            mode_caps: vec![crate::ModeCap {
-                game_type: GameType::Open,
-                max_players: 5,
-            }],
-            ..snap
-        };
-        let v = serde_json::to_value(&capped).unwrap();
-        assert_eq!(
-            v["mode_caps"],
-            serde_json::json!([{"game_type":"open","max_players":5}])
-        );
-    }
-
-    #[test]
     fn connect_params_parse_kind_and_tab() {
         use crate::{ConnectKind, ConnectParams};
         assert_eq!(
@@ -1461,7 +1437,6 @@ mod tests {
             sandbox_config: None,
             host_id: None,
             auto_rematch: true,
-            mode_caps: vec![],
             dictionary: "main".to_string(),
         };
         snap.sandbox_config = Some(GameConfig::default());
@@ -1485,7 +1460,6 @@ mod tests {
             sandbox_config: None,
             host_id: None,
             auto_rematch: true,
-            mode_caps: vec![],
             dictionary: "main".to_string(),
         };
         assert!(
@@ -1516,7 +1490,6 @@ mod tests {
             sandbox_config: None,
             host_id: Some(snowflake),
             auto_rematch: true,
-            mode_caps: vec![],
             dictionary: "main".to_string(),
         };
         let json = serde_json::to_string(&snap).unwrap();
